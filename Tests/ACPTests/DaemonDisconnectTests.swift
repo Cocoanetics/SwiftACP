@@ -37,6 +37,17 @@ import Testing
             createdAt: now, lastUsedAt: now))
     }
 
+    /// Unsupported discovery falls back to the stand-in's initialize handshake.
+    @Test(.timeLimit(.minutes(1)))
+    func anUnsupportedDiscoveryFallsBackToInitialize() async throws {
+        let daemon = try DroppingDaemon()
+        defer { daemon.stop() }
+        let proxy = MCPServerProxy(config: daemon.config)
+        try await proxy.connect(clientName: "acpx", clientVersion: ACPVersion.current)
+        #expect(await proxy.serverVersion == ACPXDaemon.version)
+        await proxy.disconnect()
+    }
+
     @Test(.timeLimit(.minutes(1)))
     func aPromptWhoseDaemonGoesAwayHasAnUnknownOutcome() async throws {
         let daemon = try DroppingDaemon()
@@ -216,7 +227,8 @@ final class DroppingDaemon: @unchecked Sendable {
                     }
                     return
                 default:
-                    reply["result"] = [String: Any]()
+                    // In particular, reject server/discover so clients fall back to initialize.
+                    reply["error"] = ["code": -32601, "message": "Method not found"]
                 }
                 guard var data = try? JSONSerialization.data(withJSONObject: reply) else { return }
                 data.append(0x0A)
