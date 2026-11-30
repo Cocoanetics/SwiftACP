@@ -2,6 +2,7 @@
 @testable import acpx
 import CryptoKit
 import Foundation
+import SwiftACP
 import Testing
 
 /// acpx's `--skill` (#249) as acpx 0.19.3 runs it with skillflag 0.2.1, with SwiftACP's
@@ -162,8 +163,118 @@ import Testing
     }
 
     @Test(arguments: [
+        [:], ["HOME": ""], ["HOME": "../home/./user/.."],
+        ["CODEX_HOME": ""], ["CODEX_HOME": "../codex/./config/.."], ["CODEX_HOME": "/codex/"],
+        ["XDG_CONFIG_HOME": ""], ["XDG_CONFIG_HOME": "../xdg/./config/.."], ["XDG_CONFIG_HOME": "/xdg/"],
+        ["CLAUDE_CONFIG_DIR": ""], ["CLAUDE_CONFIG_DIR": "../claude/./config/.."],
+        ["CLAUDE_CONFIG_DIR": "/claude/"],
+        ["HOME": "", "CODEX_HOME": "", "XDG_CONFIG_HOME": "", "CLAUDE_CONFIG_DIR": ""],
+        ["HOME": "../home", "CODEX_HOME": "../codex", "XDG_CONFIG_HOME": "../xdg", "CLAUDE_CONFIG_DIR": "../claude"]
+    ])
+    func theInstallerMatchesTheLibraryForTheOriginalAgents(_ environment: [String: String]) throws {
+        let scratch = Scratch()
+        var context = scratch.context(in: scratch.root)
+        context.environment = environment
+        context.environment["PATH"] = scratch.root.appendingPathComponent("missing").path
+        let home = SkillInstall.homeDirectory(context.environment)
+        #expect(SkillInstall.agents == SkillFolderResolver.skillflagAgents)
+        for agent in SkillFolderResolver.skillflagAgents {
+            let scopes = try SkillFolderResolver.supportedScopes(for: agent)
+            #expect(SkillInstall.supportedScopes(agent) == scopes)
+            for scope in scopes {
+                let expected = try SkillFolderResolver.resolve(
+                    agent: agent, scope: scope, cwd: context.cwd, repoRoot: context.cwd,
+                    home: home, environment: context.environment)
+                #expect(try SkillInstall.skillsRoot(agent: agent, scope: scope, context: context) == expected)
+                let plan = try SkillInstall.plan(
+                    ids: ["nested/../acpx"], agents: [agent], scopes: [scope], context: context)
+                #expect(plan.map(\.destination) == [NodePath.joined(expected, "nested/../acpx")])
+            }
+        }
+    }
+
+    @Test func theInstallListsAndHelpKeepSkillflagsOrder() {
+        let agents = [
+            "codex", "claude", "portable", "vscode", "copilot", "amp", "goose", "opencode", "factory", "cursor"
+        ]
+        #expect(SkillInstall.agents == agents)
+        #expect(SkillInstall.scopes == ["repo", "user", "cwd"])
+        #expect(SkillInstall.scopes == SkillFolderResolver.supportedScopes)
+        for agent in agents {
+            let scopes = agent == "codex" ? ["repo", "cwd", "user"]
+                : ["vscode", "copilot", "cursor"].contains(agent) ? ["repo"] : ["repo", "user"]
+            #expect(SkillInstall.supportedScopes(agent) == scopes)
+        }
+        let usage = """
+            Usage:
+              skill-install [PATH ...] [--agent <agent>] [--scope <scope>] [--force]
+
+            Input:
+              PATH ...            Skill directory path(s) containing SKILL.md.
+              stdin tar stream    If PATH is omitted, reads a tar bundle from stdin.
+
+            Options:
+              --agent <value>     Target agent (single value).
+                                  Supported agents: codex, claude, portable, vscode, copilot, amp, goose, \
+            opencode, factory, cursor
+              --scope <value>     Target scope (single value).
+                                  Supported scopes: repo, user, cwd
+              --force             Overwrite destination if it already exists.
+              -h, --help          Show this help.
+
+            Behavior:
+              If --agent or --scope is missing and an interactive TTY is available,
+              the installer launches a wizard to collect missing values.
+              CLI flags accept only one --agent and one --scope.
+              Use the wizard to select multiple agents/scopes.
+            """
+        #expect(SkillInstall.usage == usage)
+        #expect(Scratch().acpx(["--skill", "install", "--help"]) == SkillRun(code: 0, out: usage + "\n", err: ""))
+    }
+
+    @Test func discoveryIsOnlyDoneForAValidRepoScope() throws {
+        let scratch = Scratch()
+        let git = scratch.root.appendingPathComponent("git")
+        try "#!/bin/sh\nprintf 'called\\n' >> \"$0.calls\"\nprintf 'fake git failed\\n' >&2\nexit 1\n"
+            .write(to: git, atomically: true, encoding: .utf8)
+        try FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: git.path)
+        let context = scratch.context(in: scratch.root, path: scratch.root.path)
+        let capture = Console.Capture()
+        try Console.$capture.withValue(capture) {
+            for agent in SkillInstall.agents where SkillInstall.supportedScopes(agent).contains("user") {
+                _ = try SkillInstall.skillsRoot(agent: agent, scope: "user", context: context)
+            }
+            _ = try SkillInstall.skillsRoot(agent: "codex", scope: "cwd", context: context)
+            for agent in ["nope", "gemini", "pi", "droid", "Codex", " codex", ""] {
+                #expect(throws: Skillflag.Failure("Unsupported agent: \(agent)")) {
+                    try SkillInstall.skillsRoot(agent: agent, scope: "repo", context: context)
+                }
+            }
+            for (agent, scope) in [("vscode", "user"), ("claude", "cwd"), ("codex", "global")] {
+                #expect(throws: Skillflag.Failure("Unsupported agent/scope: \(agent) \(scope)")) {
+                    try SkillInstall.skillsRoot(agent: agent, scope: scope, context: context)
+                }
+            }
+            #expect(!FileManager.default.fileExists(atPath: git.path + ".calls"))
+            // A preflight and an actual plan each discover the repo and pass git's stderr through.
+            for _ in 0..<2 {
+                let plan = try SkillInstall.plan(ids: ["acpx"], agents: ["codex"], scopes: ["repo"], context: context)
+                #expect(plan.map(\.destination) == [context.cwd + "/.codex/skills/acpx"])
+            }
+        }
+        #expect(capture.err == "fake git failed\nfake git failed\n")
+        #expect(try String(contentsOfFile: git.path + ".calls", encoding: .utf8) == "called\ncalled\n")
+    }
+
+    @Test(arguments: [
         (["acpx", "--agent", "vscode", "--scope", "user"], "Unsupported agent/scope: vscode user"),
         (["acpx", "--agent", "nope", "--scope", "user"], "Unsupported agent: nope"),
+        (["acpx", "--agent", "grok", "--scope", "repo"], "Unsupported agent: grok"),
+        (["acpx", "--agent", "grok-build", "--scope", "repo"], "Unsupported agent: grok-build"),
+        (["acpx", "--agent", "antigravity", "--scope", "repo"], "Unsupported agent: antigravity"),
+        (["acpx", "--agent", "nope"], "Missing required flags.\n\(SkillInstall.usage)"),
+        (["acpx", "--agent", "nope", "--scope", "global"], "Unsupported agent: nope"),
+        (["acpx", "--agent", "vscode", "--scope", "global"], "Unsupported scope: global"),
         (["acpx", "--agent", "codex", "--scope", "global"], "Unsupported scope: global"),
         (["acpx"], "Missing required flags.\n\(SkillInstall.usage)"),
         (["acpx", "--agent", "codex"], "Missing required flags.\n\(SkillInstall.usage)"),
