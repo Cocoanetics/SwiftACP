@@ -100,6 +100,10 @@ order: `codex`, `claude`, `portable`, `vscode`, `copilot`, `amp`, `goose`, `open
 Resolving a grok or antigravity folder here does not make `--skill install` accept
 those providers.
 
+`Examples/SkillFolderResolverClient` is an isolated package that depends on this
+repository with `traits: []` and calls `resolve` through ordinary `import SwiftACP`.
+That is the client-only iOS compile check for this API.
+
 ## Expose an agent (server)
 
 ```swift
