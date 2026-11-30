@@ -41,8 +41,7 @@ jobs:
   # an iOS (or Android) consumer does.
   build-ios:
     runs-on: xcode-27
-    # The consumer fixture resolves and compiles SwiftACP again, with Server disabled.
-    timeout-minutes: 40
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v6
       - name: Select Xcode 27.1
