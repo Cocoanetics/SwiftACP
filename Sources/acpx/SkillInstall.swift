@@ -1,5 +1,6 @@
 import ACPXCore
 import Foundation
+import SwiftACP
 
 /// skillflag's `skill-install` as `--skill install` runs it (`runInstallCli`), given the bundle of
 /// each skill named: each skill installed where an agent keeps its skills for a scope — the one
@@ -8,20 +9,14 @@ enum SkillInstall {
     typealias Failure = Skillflag.Failure
 
     /// The agents skill-install installs for (`AGENTS`), in its order.
-    static let agents = [
-        "codex", "claude", "portable", "vscode", "copilot", "amp", "goose", "opencode", "factory", "cursor"
-    ]
+    static let agents = SkillFolderResolver.skillflagAgents
 
     /// The scopes it installs in (`SCOPES`).
-    static let scopes = ["repo", "user", "cwd"]
+    static let scopes = SkillFolderResolver.supportedScopes
 
     /// The scopes `agent` has skills in, in skillflag's order (`scopeResolversByAgent`).
     static func supportedScopes(_ agent: String) -> [String] {
-        switch agent {
-        case "codex": ["repo", "cwd", "user"]
-        case "vscode", "copilot", "cursor": ["repo"]
-        default: ["repo", "user"]
-        }
+        (try? SkillFolderResolver.supportedScopes(for: agent)) ?? []
     }
 
     /// skill-install's usage, which `--help` prints and a missing flag ends with.
@@ -188,31 +183,22 @@ enum SkillInstall {
     /// `resolveSkillsRoot`: where `agent` keeps its skills in `scope` — under the git work tree `cwd`
     /// is in, `cwd` itself, or the user's own directories. Relative when what it comes from is.
     static func skillsRoot(agent: String, scope: String, context: Skillflag.Context) throws -> String {
-        guard supportedScopes(agent).contains(scope) else {
-            throw Failure("Unsupported agent/scope: \(agent) \(scope)")
-        }
-        let environment = context.environment
-        if scope == "user" {
-            let home = homeDirectory(environment)
-            let configRoot = environment["XDG_CONFIG_HOME"] ?? NodePath.joined(home, ".config")
-            switch agent {
-            case "codex":
-                return NodePath.joined(environment["CODEX_HOME"] ?? NodePath.joined(home, ".codex"), "skills")
-            case "claude": return NodePath.joined(home, ".claude/skills")
-            case "opencode": return NodePath.joined(configRoot, "opencode/skill")
-            case "factory": return NodePath.joined(home, ".factory/skills")
-            default: return NodePath.joined(configRoot, "agents/skills")
+        do {
+            // Validate before discovery, which belongs to the installer rather than the resolver.
+            guard try SkillFolderResolver.supportedScopes(for: agent).contains(scope) else {
+                throw SkillFolderResolver.ResolutionError.unsupportedAgentScope(agent: agent, scope: scope)
             }
-        }
-        let base = scope == "cwd" ? context.cwd : repoRoot(context)
-        switch agent {
-        case "codex": return NodePath.joined(base, ".codex/skills")
-        case "claude": return NodePath.joined(base, ".claude/skills")
-        case "vscode", "copilot": return NodePath.joined(base, ".github/skills")
-        case "opencode": return NodePath.joined(base, ".opencode/skill")
-        case "factory": return NodePath.joined(base, ".factory/skills")
-        case "cursor": return NodePath.joined(base, ".cursor/skills")
-        default: return NodePath.joined(base, ".agents/skills")
+            return try SkillFolderResolver.resolve(
+                agent: agent, scope: scope, cwd: context.cwd,
+                repoRoot: scope == "repo" ? repoRoot(context) : context.cwd,
+                home: scope == "user" ? homeDirectory(context.environment) : "",
+                environment: context.environment)
+        } catch let error as SkillFolderResolver.ResolutionError {
+            switch error {
+            case .unsupportedAgent(let agent): throw Failure("Unsupported agent: \(agent)")
+            case .unsupportedAgentScope(let agent, let scope):
+                throw Failure("Unsupported agent/scope: \(agent) \(scope)")
+            }
         }
     }
 
