@@ -42,6 +42,68 @@ CI builds every lane with Swift 6.4: Xcode 27.1 on macOS and iOS, and the swift.
 iOS and Android are build-only. This is the CI setup, not a minimum for consumers — the
 package keeps `swift-tools-version: 6.1`.
 
+## Resolve a skill folder
+
+`SkillFolderResolver` turns a provider, a scope, and caller-supplied context into a
+lexical POSIX path. It does not read the process environment, look up a home directory,
+discover a git repository, or touch the filesystem. Pass every input yourself:
+
+```swift
+import SwiftACP
+
+let folder = try SkillFolderResolver.resolve(
+    agent: "grok-build", // declared alias of the canonical provider "grok"
+    scope: "user",
+    cwd: "/work/checkout",
+    repoRoot: "/work/checkout",
+    home: "/Users/ada", // used only when the environment dictionary has no HOME key
+    environment: ["HOME": "rel/home", "XDG_CONFIG_HOME": "/xdg"]
+)
+// folder == "rel/home/.grok/skills"
+```
+
+Identifiers match exactly, in lower case. `grok-build` is the only alias, and it is not
+a second provider. Any other name — a different case, surrounding whitespace, or an
+`AgentRegistry` name this resolver does not declare — throws
+`ResolutionError.unsupportedAgent` before the scope is considered. A known provider with
+a scope it does not list throws `ResolutionError.unsupportedAgentScope`. Both associated
+values are the strings you passed (`"grok-build"` and `"cwd"`, not a rewritten canonical
+form).
+
+`supportedScopes` is the global order `repo`, `user`, `cwd`. Each provider's
+`supportedScopes` is its own ordered subset: Codex is `repo`, `cwd`, `user`; `grok` and
+`antigravity` are `repo`, `user` and reject `cwd`. `supportedScopes(for:)` returns that
+subset for a canonical name or a declared alias.
+
+For `user`, a `HOME` entry wins even when it is empty or relative. `home` is the
+fallback only when `HOME` is absent. An empty `HOME` for Claude yields `.claude/skills`;
+`HOME` of `..` yields `../.claude/skills`. `CODEX_HOME`, `CLAUDE_CONFIG_DIR`, and
+`XDG_CONFIG_HOME` override the folders that use them, and an empty or relative value is
+kept: an empty `CODEX_HOME` or `CLAUDE_CONFIG_DIR` yields `skills`, an empty
+`XDG_CONFIG_HOME` for portable yields `agents/skills`, and `CLAUDE_CONFIG_DIR` of
+`rel/claude` stays `rel/claude/skills`. `grok` and `antigravity` ignore
+`XDG_CONFIG_HOME` and those other overrides. They join the effective home with
+`.grok/skills` and `.agents/skills`. Repo scope uses `repoRoot` (Claude repo stays
+`repoRoot/.claude/skills` even when `CLAUDE_CONFIG_DIR` is set). Codex `cwd` uses `cwd`.
+An unrelated key such as `PATH` changes nothing.
+
+The string is a lexical POSIX path. `.` and empty components are removed and `..` is
+collapsed, including inside an override (`XDG_CONFIG_HOME` of `../a/y/../z` for OpenCode
+yields `../a/z/opencode/skill`). The result is not absolutized, `~` is not expanded, and
+symlinks are not resolved. A relative input stays relative.
+
+`supportedAgents` is the library list, in declaration order. It adds `grok` (alias
+`grok-build`) and `antigravity` after the original skillflag ten, with
+`isSkillflagCompatible == false`. `skillflagAgents` is only those ten, in installer
+order: `codex`, `claude`, `portable`, `vscode`, `copilot`, `amp`, `goose`, `opencode`,
+`factory`, `cursor`. The acpx installer still installs for that original ten until #352.
+Resolving a grok or antigravity folder here does not make `--skill install` accept
+those providers.
+
+`Examples/SkillFolderResolverClient` is an isolated package that depends on this
+repository with `traits: []` and calls `resolve` through ordinary `import SwiftACP`.
+That is the client-only iOS compile check for this API.
+
 ## Expose an agent (server)
 
 ```swift

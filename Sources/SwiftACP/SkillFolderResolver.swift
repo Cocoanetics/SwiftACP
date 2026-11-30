@@ -1,7 +1,31 @@
-/// Resolves skill folders from explicit context without discovering or accessing the filesystem.
-/// Identifiers and scopes are matched exactly; only declared aliases are accepted.
+/// Resolves a skill folder from caller-supplied context.
+///
+/// `cwd`, `repoRoot`, `home`, and `environment` are the whole context. Nothing is read from
+/// the process environment, a password database, git, or the filesystem.
+///
+/// Identifiers match exactly, in lower case. The only declared alias is `grok-build` for
+/// `grok`; it is not a second provider. Any other string, including a different case or an
+/// `AgentRegistry` name this type does not list, throws `ResolutionError.unsupportedAgent`
+/// before the scope is checked. A known provider whose own scope list does not contain the
+/// requested scope throws `ResolutionError.unsupportedAgentScope`. Both errors keep the
+/// strings the caller passed.
+///
+/// `supportedScopes` is the global order `repo`, `user`, `cwd`. Each provider's
+/// `supportedScopes` is its own ordered subset (Codex is `repo`, `cwd`, `user`; `grok` and
+/// `antigravity` are `repo`, `user`).
+///
+/// `supportedAgents` is the library list, in declaration order: the original skillflag ten,
+/// then `grok` and `antigravity`. `skillflagAgents` is only that ten. The acpx installer
+/// still installs for those ten until #352.
+///
+/// `resolve` returns a lexical POSIX path. It may stay relative. Empty and relative
+/// environment values are kept. Nothing is absolutized, tilde-expanded, or resolved
+/// through symlinks.
 public enum SkillFolderResolver {
-    /// A canonical provider and its accepted aliases and ordered scopes.
+    /// A canonical provider, the aliases it accepts, and the scopes it accepts, in its order.
+    ///
+    /// `isSkillflagCompatible` is true for the original installer ten and false for `grok`
+    /// and `antigravity`. The library resolves both; the installer does not gain them until #352.
     public struct Agent: Equatable, Sendable {
         public let identifier: String
         public let aliases: [String]
@@ -11,7 +35,9 @@ public enum SkillFolderResolver {
 
     /// Resolution failures preserve the identifier and scope supplied by the caller.
     public enum ResolutionError: Error, Equatable, Sendable {
+        /// Not a canonical provider and not a declared alias.
         case unsupportedAgent(String)
+        /// The provider does not list this scope. `agent` may be a declared alias.
         case unsupportedAgentScope(agent: String, scope: String)
     }
 
@@ -33,10 +59,16 @@ public enum SkillFolderResolver {
     ]
 
     /// The original ten skillflag providers, in installer order.
+    ///
+    /// Derived from `isSkillflagCompatible`, so `grok` and `antigravity` are absent. The acpx
+    /// installer keeps this list until #352.
     public static let skillflagAgents: [String] = supportedAgents
         .filter(\.isSkillflagCompatible).map(\.identifier)
 
-    /// All scope identifiers in global order; each provider supports its own ordered subset.
+    /// Global scope order: `repo`, then `user`, then `cwd`.
+    ///
+    /// A provider's own list can be shorter and ordered differently. Codex is
+    /// `repo`, `cwd`, `user`.
     public static let supportedScopes = ["repo", "user", "cwd"]
 
     /// Returns the provider's scopes, accepting canonical identifiers and declared aliases.

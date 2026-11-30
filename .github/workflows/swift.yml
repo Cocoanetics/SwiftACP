@@ -79,6 +79,13 @@ jobs:
             -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
       - name: Build SwiftACP client-only — no swift-nio (Server trait off)
         run: swift build --target SwiftACP --disable-default-traits
+      # Examples/SkillFolderResolverClient is the traits-disabled iOS consumer.
+      # The root scheme above does not build it, so this step is the compile check.
+      - name: Build SkillFolderResolverClient (iOS, traits disabled)
+        working-directory: Examples/SkillFolderResolverClient
+        run: |
+          xcodebuild -scheme SkillFolderResolverClient -destination 'generic/platform=iOS' \
+            -skipMacroValidation CODE_SIGNING_ALLOWED=NO build
 
   build-linux:
     # Pinned to 24.04: ubuntu-latest is now 26.04, whose Rust coreutils (uutils)
