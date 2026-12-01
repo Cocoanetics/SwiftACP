@@ -4,14 +4,57 @@ on:
     paths:
       - '.github/workflows/swiftlint.yml'
       - '.swiftlint.yml'
+      - '.swiftlint-version'
       - '**/*.swift'
   push:
     branches: [main]
 
 jobs:
   lint:
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: brew install swiftlint
+      - name: Install SwiftLint
+        run: |
+          version="$(cat .swiftlint-version)"
+          curl -fsSL -o "$RUNNER_TEMP/swiftlint.zip" \
+            "https://github.com/realm/SwiftLint/releases/download/${version}/swiftlint_linux_amd64.zip"
+          mkdir -p "$RUNNER_TEMP/swiftlint"
+          unzip -oq "$RUNNER_TEMP/swiftlint.zip" swiftlint-static -d "$RUNNER_TEMP/swiftlint"
+          mv "$RUNNER_TEMP/swiftlint/swiftlint-static" "$RUNNER_TEMP/swiftlint/swiftlint"
+          chmod +x "$RUNNER_TEMP/swiftlint/swiftlint"
+          echo "$RUNNER_TEMP/swiftlint" >> "$GITHUB_PATH"
+          # Without SourceKit, SwiftLint assumes Swift 5. Preserve rules for newer syntax.
+          echo "SWIFTLINT_SWIFT_VERSION=$(sed -n 's/^\/\/ swift-tools-version: //p' Package.swift)" >> "$GITHUB_ENV"
+      - name: SwiftLint version
+        run: |
+          swiftlint version
+          test "$(swiftlint version)" = "$(cat .swiftlint-version)"
+      - name: Verify Linux rule support
+        # statement_position needs SourceKit and is checked separately below.
+        # Fail if another enabled rule would lose coverage with the static binary.
+        run: |
+          set -o pipefail
+          swiftlint rules --enabled | awk -F '|' '
+            $5 ~ /yes/ && ($7 ~ /yes/ || ($8 ~ /yes/ && $2 !~ /statement_position/)) {
+              print "Rule needs additional Linux coverage:" $2
+              unsupported = 1
+            }
+            END { exit unsupported }
+          '
+      - name: Verify and lint SourceKit rule
+        # The official image includes SourceKit; the static binary cannot load it.
+        # Keep statement_position enabled and prove it catches a deliberate violation.
+        run: |
+          image="ghcr.io/realm/swiftlint:$(cat .swiftlint-version)"
+          test "$(docker run --rm "$image" version)" = "$(cat .swiftlint-version)"
+          if printf 'if true {\n}\nelse {\n}\n' | docker run --rm -i "$image" \
+            lint --strict --only-rule statement_position --use-stdin --reporter json \
+            > "$RUNNER_TEMP/statement-position.json"; then
+            echo "::error::statement_position did not reject its regression fixture"
+            exit 1
+          fi
+          jq -e 'any(.[]; .rule_id == "statement_position")' "$RUNNER_TEMP/statement-position.json"
+          docker run --rm -v "$GITHUB_WORKSPACE:/src:ro" -w /src "$image" \
+            lint --strict --only-rule statement_position
       - run: swiftlint lint --strict
