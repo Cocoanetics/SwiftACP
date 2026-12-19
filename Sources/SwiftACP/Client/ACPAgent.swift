@@ -195,6 +195,8 @@ public final class ACPAgent: Sendable {
         if let onClientRequest { await connection.setClientRequestObserver(onClientRequest) }
         // Claude's adapter answers `session/new` within its limit, or the session is not made.
         if let limit = plan.sessionCreateLimit { await connection.setSessionCreateLimit(limit) }
+        // …and its sessions leave Claude Code's `auto` mode, where no permission is asked (#365).
+        if plan.leavesAutoMode { await connection.setLeavesAutoMode(true) }
         do {
             let info = try await plan.initializing { [plan] in
                 try await connection.initialize(capabilities: plan.capabilities, clientInfo: plan.clientInfo)
