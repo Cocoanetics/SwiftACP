@@ -111,6 +111,10 @@ enum AgentLaunchCompat {
                 message: await geminiStartupTimeoutMessage(command, agentEnvironment: agentEnvironment, probe: probe))
         }
 
+        /// Whether the new sessions the agent starts in its `auto` mode are switched to `default`:
+        /// Claude's adapter's, from 0.101.0 (issue #365, ``ACPAgentConnection/setLeavesAutoMode(_:)``).
+        var leavesAutoMode: Bool { claude }
+
         /// acpx's `ensureLaunchSupport`: Copilot's CLI must have an ACP mode.
         func ensureSupported() async throws {
             if copilot { try await ensureCopilotSupport(command, probe: probe) }

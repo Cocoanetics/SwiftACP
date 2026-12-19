@@ -278,7 +278,7 @@ final class FlowDaemonTurnStop: @unchecked Sendable {
         let task = Task {
             let cancel = try? await DaemonClient.cancelSession(sessionId: recordId, turnToken: turnToken)
             let cancelled = cancel?.cancelled
-            let settled = try? await withTimeout(milliseconds: FlowTurnOwner.cancelWaitMilliseconds) {
+            let settled: Void? = try? await withTimeout(milliseconds: FlowTurnOwner.cancelWaitMilliseconds) {
                 await self.waitForEnd()
             }
             // Only this turn's agent is put down, while it runs: what the session has once it has

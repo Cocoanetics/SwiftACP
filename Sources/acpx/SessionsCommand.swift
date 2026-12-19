@@ -139,7 +139,6 @@ enum SessionsCommand {
     // MARK: close
 
     private static func close(_ context: CommandContext) throws -> Int32 {
-        let scan = context.options
         let flags = try context.globalFlags()
         let agent = try Flags.resolveAgentInvocation(context.explicitAgent, flags, config: context.config)
         let name = try context.positionals.first.map(parseSessionName)

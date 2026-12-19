@@ -5,7 +5,6 @@ import JSONFoundation
 /// `acpx config [show|init]` — inspect and initialize configuration.
 enum ConfigCommand {
     static func run(_ context: CommandContext) throws -> Int32 {
-        let scan = context.options
         let flags = try context.globalFlags()
         // Bare `config` shows, as acpx's `config` action does.
         switch context.path.dropFirst().first ?? "show" {

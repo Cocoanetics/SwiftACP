@@ -139,7 +139,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: a.deletingLastPathComponent()) }
         let log = a.appendingPathComponent("requests.ndjson")
         let agent = try Self.agent(load: "ok", log: log)
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let run = await Self.acpx(["sessions", "ensure", "--resume-session", "kept-1"], agent: agent, cwd: a)
             #expect(run.code == 0)
             // Under a record of its own: `kept-1` is no record's id, so it is the ACP session's.
@@ -156,7 +156,7 @@ import Testing
         let (a, _) = try Self.directories()
         defer { try? FileManager.default.removeItem(at: a.deletingLastPathComponent()) }
         let agent = try Self.agent(load: "gone", log: a.appendingPathComponent("requests.ndjson"))
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let text = await Self.acpx(["sessions", "new", "--resume-session", "lost-1"], agent: agent, cwd: a)
             #expect(text.code == 4)
             #expect(text.err == """
@@ -184,7 +184,7 @@ import Testing
         let agent = try Self.agent(
             load: "error", log: a.appendingPathComponent("requests.ndjson"),
             environment: #"MOCK_LOAD_ERROR='{"code":-32002,"message":"Session gone"}' "#)
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let run = await Self.acpx(["sessions", "new", "--resume-session", "x-1"], agent: agent, cwd: a)
             #expect(run.code == 4)
             #expect(run.err == """
@@ -208,7 +208,7 @@ import Testing
         let agent = "/usr/bin/env MODEL_AGENT_LOAD=1 MODEL_AGENT_LEGACY=1 "
             + #"MODEL_AGENT_MODEL_ERROR='{"code":-32002,"message":"Session gone"}' "#
             + "'\(python)' '\(fixture.path)'"
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let run = await Self.acpx(
                 ["--model", "m2", "sessions", "new", "--resume-session", "old-1"], agent: agent, cwd: a)
             #expect(run.code == 4)
@@ -228,7 +228,7 @@ import Testing
         let (a, _) = try Self.directories()
         defer { try? FileManager.default.removeItem(at: a.deletingLastPathComponent()) }
         let agent = try Self.agent(load: "internal", log: a.appendingPathComponent("requests.ndjson"))
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let run = await Self.acpx(["sessions", "new", "--resume-session", "x-1"], agent: agent, cwd: a)
             #expect(run.code == 1)
             #expect(run.err == """
@@ -248,7 +248,7 @@ import Testing
         defer { try? FileManager.default.removeItem(at: a.deletingLastPathComponent()) }
         let log = a.appendingPathComponent("requests.ndjson")
         let agent = try Self.agent(load: "unsupported", log: log)
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let run = await Self.acpx(["sessions", "new", "--resume-session", "x-1"], agent: agent, cwd: a)
             #expect(run.code == 1)
             #expect(run.err == """

@@ -121,7 +121,7 @@ struct SessionFailureTests {
                 &spec, limits: nil, clientInfo: .acpx, capabilities: capabilities, callerEnvironment: [:],
                 probe: { _, _, _ in nil }).capabilities
         }
-        #expect(await plan("npx", ["-y", "@agentclientprotocol/codex-acp@^2.2.2"]).declaresSessionFailures)
+        #expect(await plan("npx", ["-y", "@agentclientprotocol/codex-acp@^2.16.1"]).declaresSessionFailures)
         #expect(await plan("/usr/local/bin/codex-acp", []).declaresSessionFailures)
         #expect(!(await plan("claude-agent-acp", []).declaresSessionFailures))
     }

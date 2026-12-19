@@ -134,7 +134,7 @@ import Testing
         let fixture = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().appendingPathComponent("Fixtures/write-agent.py")
         let command = "/usr/bin/env \(environment) '\(python)' '\(fixture.path)'"
-        return try await withIsolatedStore {
+        return await withIsolatedStore {
             let capture = Console.Capture()
             let code = await onThreadOfItsOwn {
                 Console.$capture.withValue(capture) { runCommandLine(flags + ["--agent", command, "exec", "go"]) }

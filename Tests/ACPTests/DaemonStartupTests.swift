@@ -23,8 +23,8 @@ import Testing
     /// A minute bounds the wait, counted once the store is the test's. A `.timeLimit` would
     /// count the wait for the store too: on a busy machine, over two minutes.
     private static func failure(starting daemon: URL) async throws -> String? {
-        try await withIsolatedStore {
-            try await DaemonStartup.$pollIsHeld.withValue(true) {
+        await withIsolatedStore {
+            await DaemonStartup.$pollIsHeld.withValue(true) {
                 let error = await #expect(throws: DaemonUnavailable.self) {
                     try await withTimeout(milliseconds: 60_000) {
                         _ = try await DaemonClient.connect(spawnIfNeeded: true, daemonExecutable: daemon.path)

@@ -54,7 +54,7 @@ extension DaemonToolsTests {
         try "#!/bin/sh\nprintf up > '\(started.path)'\nexec sleep 20\n"
             .write(to: daemon, atomically: true, encoding: .utf8)
         #expect(chmod(daemon.path, 0o755) == 0)
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let attempt = FlowAttempt(nodeId: "ask", attemptId: "ask-1", startedAt: nowISO(), timeoutMs: nil)
             let control = FlowTurnControl(attempt: attempt)
             let reaching = Task {

@@ -4,7 +4,7 @@ import Testing
 @testable import SwiftACP
 
 @Test func extensionMethodAnswersUnknownClientRequests() async throws {
-    let (clientEnd, agentEnd) = try LoopbackTransport.pair()
+    let (clientEnd, agentEnd) = LoopbackTransport.pair()
     let connection = ACPAgentConnection(
         transport: agentEnd,
         handlers: ACPClientHandlers(

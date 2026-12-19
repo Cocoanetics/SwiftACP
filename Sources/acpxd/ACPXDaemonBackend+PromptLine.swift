@@ -98,7 +98,7 @@ extension ACPXDaemonBackend {
         // because release hands the slot to the next FIFO waiter whenever it lands.
         return Task {
             if heldTheSlot { await turnQueue.release(recordId) }
-            await self.turnEnded(recordId)
+            self.turnEnded(recordId)
         }
     }
 

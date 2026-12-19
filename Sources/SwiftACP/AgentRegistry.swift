@@ -16,16 +16,34 @@ public enum AgentRegistry {
     /// previous command to `BuiltInCommandMigration.legacyCommands` (ACPXCore), or the
     /// sessions saved under it drop out of the agent's scope (openclaw/acpx#838).
     ///
-    /// `codex` and `claude` are pinned ahead of acpx deliberately again (acpx v0.19.5
-    /// still pins `^1.1.5` / `^0.81.2`, openclaw/acpx#838): `^2.2.2` is the first codex-acp
-    /// line to carry a `codex` new enough to offer GPT 6.1 as a model (issue #317), and
-    /// `^0.90.0` picks up claude-agent-acp's current release. Both adapters' 1.x→2.x /
-    /// 0.81→0.90 changelogs only reshape output for a client that opts into the
-    /// `_meta.jetbrains.air` AIR capability (exact diff/git patches, `rawInput`-only tool
-    /// input, subagent session reporting); a plain ACP client gets the same `tool_call`
-    /// and `tool_call_update` shape as before, including the pre-existing ACP merge
-    /// semantics (an omitted field means "unchanged", not "cleared") that
-    /// `ConversationModel.applyToolCall` (ACPXCore) already implements. `codex` was
+    /// `codex` and `claude` are pinned ahead of acpx deliberately (acpx pins `^2.14.1` /
+    /// `^0.100.0`): `^2.16.1` and `^0.118.1` are the adapters' current releases (issue #365,
+    /// after `^2.2.2` / `^0.90.0` for GPT 6.1 in issue #317). For a plain ACP client — one
+    /// without the `_meta.jetbrains.air` AIR capability, whose exact diff/git patches,
+    /// `rawInput`-only tool input and subagent reporting stay opt-in — their changelogs since
+    /// then come to:
+    /// - claude-agent-acp 0.101.0 starts a new session in Claude Code's `auto` mode, where
+    ///   Claude's own classifier approves tool calls and no `session/request_permission` is
+    ///   sent; acpx stays below 0.101 for it. ``ACPAgent`` switches a new session to `default`
+    ///   (``ACPAgentConnection/setLeavesAutoMode(_:)``), so `deny-all` and `approve-reads`
+    ///   still gate Claude; a caller may set `auto` afterwards, and a loaded session keeps it.
+    /// - claude-agent-acp adds config options — `ultracode` (0.97.0); `fast` moves to the
+    ///   `speed` category and the options are ordered model, effort, fast, ultracode, mode
+    ///   (0.109.0) — and drops the plan-approval "clear context" permission options
+    ///   (0.117.1). EnterPlanMode tool calls report `kind: switch_mode` (0.99.0); a Write
+    ///   approval's diff carries the old text (0.118.1); a load replays the history from
+    ///   before each compaction too (0.106.0).
+    /// - codex-acp 2.16.0 rejects a prompt the provider failed with `-32603` and
+    ///   `data.codexErrorInfo` instead of ending it `end_turn`, and makes `fast-mode` a
+    ///   `speed` select of `off`/`fast`/`ultrafast`: a saved `on` is no longer offered, and
+    ///   the reconnect replay skips it (``ReconnectReplay``, ACPXCore). 2.16.1 sends the
+    ///   shell-wrapped command as a `tool_call`'s `rawInput.command`.
+    /// - Both send the standard `auth/status_update` notification beside their own and
+    ///   advertise more `sessionCapabilities` (`options`, `status`, `title`); the new
+    ///   `session/update` kinds (`cursor_update`, `session_rewound`, `plan_removed`, …) are
+    ///   gated on capabilities this client does not declare. Tool calls keep the ACP merge
+    ///   semantics (an omitted field means "unchanged", not "cleared") that
+    ///   `ConversationModel.applyToolCall` (ACPXCore) implements. `codex` was
     /// pinned ahead of acpx once before too: at the 0.11.0 port baseline acpx still
     /// pinned `^0.0.44`, whose bundled `@openai/codex` (0.128.0) fails `initialize` with
     /// an opaque "Codex process has exited with code 1" because macOS XProtect (def 5347)
@@ -33,8 +51,8 @@ public enum AgentRegistry {
     /// ``launch(for:cwd:environment:inheritStderr:overrides:)`` `CODEX_PATH` fallback
     /// covers a flagged bundle independently whenever a system `codex` is installed.
     public enum PackageRange {
-        public static let claude = "^0.90.0"
-        public static let codex = "^2.2.2"
+        public static let claude = "^0.118.1"
+        public static let codex = "^2.16.1"
         public static let mux = "^0.28.0"
         public static let pi = "^0.0.33"
     }
