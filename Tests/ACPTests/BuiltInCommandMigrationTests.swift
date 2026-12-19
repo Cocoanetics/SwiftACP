@@ -75,6 +75,11 @@ struct BuiltInCommandMigrationTests {
             Saved(command: "npx -y @agentclientprotocol/claude-agent-acp@^0.60.0", argv: nil, name: "claude"),
             Saved(command: "npm exec @agentclientprotocol/claude-agent-acp@^0.76.0", argv: nil, name: "claude"),
             Saved(command: Self.previousClaude, argv: Self.currentClaudeArgv, name: "claude"),
+            // The pins before issue #365's bump.
+            Saved(command: "npx -y @agentclientprotocol/claude-agent-acp@^0.90.0", argv: nil, name: "claude"),
+            Saved(
+                command: "npx -y @agentclientprotocol/codex-acp@^2.2.2",
+                argv: ["npx", "-y", "@agentclientprotocol/codex-acp@^2.2.2"], name: "codex"),
             Saved(command: "npx pi-acp@^0.0.31", argv: ["npx", "pi-acp@^0.0.31"], name: "pi")
         ]
         try await withIsolatedStore {

@@ -90,12 +90,13 @@ struct AgentRegistryTests {
         #expect(codexCommand?.contains("^0.0.44") == false)
     }
 
-    /// The claude built-in's pinned range: moved ahead of acpx (still `^0.81.2` as of
-    /// acpx v0.19.5) for GPT 6.1 / current-adapter support (issue #317); the previous
-    /// range is a legacy command now.
-    @Test func claudeAdapterPinnedToAcpxsRange() {
-        #expect(AgentRegistry.PackageRange.claude == "^0.90.0")
-        #expect(AgentRegistry.builtIn["claude"] == "npx -y @agentclientprotocol/claude-agent-acp@^0.90.0")
+    /// The claude and codex built-ins' pinned ranges: the adapters' current releases, ahead
+    /// of acpx (`^0.100.0` / `^2.14.1`, issue #365); the previous ranges are legacy commands now.
+    @Test func adaptersPinnedToTheirCurrentReleases() {
+        #expect(AgentRegistry.PackageRange.claude == "^0.118.1")
+        #expect(AgentRegistry.builtIn["claude"] == "npx -y @agentclientprotocol/claude-agent-acp@^0.118.1")
+        #expect(AgentRegistry.PackageRange.codex == "^2.16.1")
+        #expect(AgentRegistry.builtIn["codex"] == "npx -y @agentclientprotocol/codex-acp@^2.16.1")
     }
 
     // MARK: - registry parity
