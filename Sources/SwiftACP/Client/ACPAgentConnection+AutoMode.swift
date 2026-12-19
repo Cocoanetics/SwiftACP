@@ -6,26 +6,27 @@ import JSONFoundation
 //
 // Split from `ACPAgentConnection.swift` to keep that file inside the 500-line limit.
 extension ACPAgentConnection {
-    /// Switch each session opened from now on out of the agent's `auto` mode — set for
+    /// Switch each session created from now on out of the agent's `auto` mode — set for
     /// Claude's adapter.
     ///
-    /// From claude-agent-acp 0.101.0 a session starts in Claude Code's `auto` mode, where
+    /// From claude-agent-acp 0.101.0 a new session starts in Claude Code's `auto` mode, where
     /// Claude's own classifier approves its tool calls and no `session/request_permission`
     /// reaches the client: `deny-all` and `approve-reads` would gate nothing. acpx stays on
-    /// `^0.100.0` for that; SwiftACP runs the current adapter and puts such a session in
+    /// `^0.100.0` for that; SwiftACP runs the current adapter and puts a new session in
     /// `default` ("always ask") before handing it out. A caller that wants `auto` sets it
-    /// afterwards, as any mode — a reconnect replays a saved mode after this.
+    /// afterwards, as any mode. A loaded or resumed session is left alone: the adapter brings
+    /// it back in the mode it was left in, `auto` only when a caller chose it.
     func setLeavesAutoMode(_ leaves: Bool) {
         leavesAutoMode = leaves
     }
 
-    /// `reply` — a `session/new`, `session/load` or `session/resume` answer — with the
-    /// session moved from `auto` to `default` when ``setLeavesAutoMode(_:)`` asks for it:
-    /// through the `mode` config option when the agent lists one, whose answer then stands
-    /// for the reply's options, else `session/set_mode`. A session in any other mode, or an
-    /// agent offering no `default`, is left as it is; a switch the agent refuses fails the
-    /// open, since the session would run unguarded.
-    func leavingAutoMode<Reply: SessionModeReply>(_ reply: Reply, sessionId: SessionId) async throws -> Reply {
+    /// `reply` — a `session/new` answer — with the session moved from `auto` to `default`
+    /// when ``setLeavesAutoMode(_:)`` asks for it: through the `mode` config option when the
+    /// agent lists one, whose answer then stands for the reply's options, else
+    /// `session/set_mode`. A session in any other mode, or an agent offering no `default`, is
+    /// left as it is; a switch the agent refuses fails the creation, since the session would
+    /// run unguarded (``abandonSession(_:)``).
+    func leavingAutoMode(_ reply: NewSessionResponse, sessionId: SessionId) async throws -> NewSessionResponse {
         guard leavesAutoMode else { return reply }
         var reply = reply
         let options = reply.rawConfigOptions?.arrayValue ?? []
@@ -66,6 +67,15 @@ extension ACPAgentConnection {
         return reply
     }
 
+    /// Let go of a new session that could not be taken out of `auto`: the caller never hears
+    /// of it, so its root goes, and the agent is asked to close it when it says it can. A close
+    /// that fails changes nothing: the switch's failure is the one reported.
+    func abandonSession(_ sessionId: SessionId) async {
+        sessionRoots[sessionId] = nil
+        guard initializeResult?.agentCapabilities?.sessionCapabilities?.supportsClose == true else { return }
+        try? await closeSession(CloseSessionRequest(sessionId: sessionId))
+    }
+
     private static let autoMode = "auto"
     private static let defaultMode = "default"
 
@@ -84,12 +94,3 @@ extension ACPAgentConnection {
         }
     }
 }
-
-/// A reply that opens a session: its modes and config options, as the agent sent them.
-protocol SessionModeReply: ConfigOptionsReply {
-    var modes: SessionModeState? { get set }
-    var rawConfigOptions: JSONValue? { get set }
-}
-
-extension NewSessionResponse: SessionModeReply {}
-extension LoadSessionResponse: SessionModeReply {}

@@ -22,11 +22,11 @@ public enum AgentRegistry {
     /// without the `_meta.jetbrains.air` AIR capability, whose exact diff/git patches,
     /// `rawInput`-only tool input and subagent reporting stay opt-in — their changelogs since
     /// then come to:
-    /// - claude-agent-acp 0.101.0 opens a session in Claude Code's `auto` mode, where Claude's
-    ///   own classifier approves tool calls and no `session/request_permission` is sent; acpx
-    ///   stays below 0.101 for it. ``ACPAgent`` switches such a session to `default` when it
-    ///   is opened (``ACPAgentConnection/setLeavesAutoMode(_:)``), so `deny-all` and
-    ///   `approve-reads` still gate Claude; a caller may set `auto` afterwards.
+    /// - claude-agent-acp 0.101.0 starts a new session in Claude Code's `auto` mode, where
+    ///   Claude's own classifier approves tool calls and no `session/request_permission` is
+    ///   sent; acpx stays below 0.101 for it. ``ACPAgent`` switches a new session to `default`
+    ///   (``ACPAgentConnection/setLeavesAutoMode(_:)``), so `deny-all` and `approve-reads`
+    ///   still gate Claude; a caller may set `auto` afterwards, and a loaded session keeps it.
     /// - claude-agent-acp adds config options — `ultracode` (0.97.0); `fast` moves to the
     ///   `speed` category and the options are ordered model, effort, fast, ultracode, mode
     ///   (0.109.0) — and drops the plan-approval "clear context" permission options

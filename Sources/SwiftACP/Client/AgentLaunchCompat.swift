@@ -111,7 +111,7 @@ enum AgentLaunchCompat {
                 message: await geminiStartupTimeoutMessage(command, agentEnvironment: agentEnvironment, probe: probe))
         }
 
-        /// Whether the sessions the agent opens in its `auto` mode are switched to `default`:
+        /// Whether the new sessions the agent starts in its `auto` mode are switched to `default`:
         /// Claude's adapter's, from 0.101.0 (issue #365, ``ACPAgentConnection/setLeavesAutoMode(_:)``).
         var leavesAutoMode: Bool { claude }
 

@@ -26,9 +26,13 @@ struct AutoModeTests {
     struct ClaudeLikeAgent: ACPAgentHandler {
         let state: ModeState
         var configOption = true
+        /// Refuse every mode control, as an agent failing the switch would.
+        var refusesControls = false
 
         func initialize(_ request: InitializeRequest) async -> InitializeResponse {
-            InitializeResponse(agentInfo: Implementation(name: "claude-like", version: "0.118.1"))
+            InitializeResponse(
+                agentCapabilities: AgentCapabilities(sessionCapabilities: SessionCapabilities(close: .object([:]))),
+                agentInfo: Implementation(name: "claude-like", version: "0.118.1"))
         }
 
         func newSession(_ request: NewSessionRequest) async throws -> NewSessionResponse {
@@ -46,12 +50,14 @@ struct AutoModeTests {
         }
 
         func setMode(_ request: SetSessionModeRequest, session: ACPServerSession) async throws {
+            if refusesControls { throw JSONRPCErrorBody(code: -32603, message: "refused") }
             await state.set(request.modeId, by: "set_mode")
         }
 
         func setConfigOption(
             _ request: SetSessionConfigOptionRequest, session: ACPServerSession
         ) async throws -> SetSessionConfigOptionResponse {
+            if refusesControls { throw JSONRPCErrorBody(code: -32603, message: "refused") }
             await state.set(request.value, by: "set_config_option:\(request.configId)")
             return SetSessionConfigOptionResponse(configOptions: [Self.modeOption(request.value)])
         }
@@ -184,22 +190,64 @@ struct AutoModeTests {
         #expect(run.opened.modes?.currentModeId == "acceptEdits")
     }
 
-    /// A session reconnected in `auto` leaves it too.
-    @Test func aLoadedSessionLeavesAuto() async throws {
-        let state = ModeState(mode: "auto")
+    /// A connection to an agent that leaves `auto`, initialized, and the lines it exchanged.
+    struct Connected {
+        var client: ACPAgentConnection
+        var server: Task<Void, Error>
+        var lines: WireLines
+
+        func close() async {
+            await client.close()
+            server.cancel()
+        }
+    }
+
+    func connect(_ agent: ClaudeLikeAgent) async throws -> Connected {
         let (clientTransport, serverTransport) = LoopbackTransport.pair()
-        let server = ACPAgentServer(handler: ClaudeLikeAgent(state: state), transport: serverTransport)
+        let server = ACPAgentServer(handler: agent, transport: serverTransport)
         let serverTask = Task { try await server.run() }
         let client = ACPAgentConnection(transport: clientTransport, handlers: .standard(permission: .denyAll))
+        let lines = WireLines()
+        await client.setWireObserver { lines.append($0) }
         await client.setLeavesAutoMode(true)
         await client.start()
         _ = try await client.initialize(capabilities: .headlessController, clientInfo: .acpx)
-        let loaded = try await client.loadSession(
+        return Connected(client: client, server: serverTask, lines: lines)
+    }
+
+    /// The lines on the wire, both ways.
+    final class WireLines: @unchecked Sendable {
+        private let lock = NSLock()
+        private var lines: [String] = []
+        func append(_ line: String) { lock.withLock { lines.append(line) } }
+        var all: [String] { lock.withLock { lines } }
+    }
+
+    /// A loaded session keeps the mode it comes back in: `auto` there is one a caller chose,
+    /// which the reconnect does not replay onto a loaded session.
+    @Test func aLoadedSessionKeepsItsMode() async throws {
+        let state = ModeState(mode: "auto")
+        let connected = try await connect(ClaudeLikeAgent(state: state))
+        let loaded = try await connected.client.loadSession(
             LoadSessionRequest(sessionId: "claude-session", cwd: NSTemporaryDirectory()))
-        #expect(await state.controls == ["set_config_option:mode:default"])
-        #expect(loaded.modes?.currentModeId == "default")
-        await client.close()
-        serverTask.cancel()
+        #expect(await state.controls.isEmpty)
+        #expect(loaded.modes?.currentModeId == "auto")
+        await connected.close()
+    }
+
+    /// A new session the agent will not take out of `auto` is not handed out: its creation
+    /// fails, its root goes, and the agent is asked to close it.
+    @Test func aRefusedSwitchAbandonsTheSession() async throws {
+        let state = ModeState(mode: "auto")
+        let connected = try await connect(ClaudeLikeAgent(state: state, refusesControls: true))
+        await #expect(throws: (any Error).self) {
+            try await connected.client.newSession(NewSessionRequest(cwd: NSTemporaryDirectory()))
+        }
+        #expect(await connected.client.sessionRoots["claude-session"] == nil)
+        #expect(connected.lines.all.contains {
+            $0.contains("\"method\":\"session/close\"") && $0.contains("claude-session")
+        })
+        await connected.close()
     }
 
     /// Only Claude's adapter is switched.

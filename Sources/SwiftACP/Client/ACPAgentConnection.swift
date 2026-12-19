@@ -45,7 +45,7 @@ public actor ACPAgentConnection {
     public private(set) var agentCapabilitiesAsSent: WireJSON?
     /// How long `session/new` may take, in milliseconds — Claude's adapter's limit (#248).
     private(set) var sessionCreateLimit: Int?
-    /// Whether a session the agent opens in its `auto` mode is switched to `default` —
+    /// Whether a new session the agent starts in its `auto` mode is switched to `default` —
     /// Claude's adapter's (issue #365, ``leavingAutoMode(_:sessionId:)``).
     var leavesAutoMode = false
 
@@ -328,7 +328,12 @@ public actor ACPAgentConnection {
             response = try await sendKeepingConfigOptions("session/new", request)
         }
         sessionRoots[response.sessionId] = request.cwd
-        response = try await leavingAutoMode(response, sessionId: response.sessionId)
+        do {
+            response = try await leavingAutoMode(response, sessionId: response.sessionId)
+        } catch {
+            await abandonSession(response.sessionId)
+            throw error
+        }
         sessionOpened?()
         return response
     }

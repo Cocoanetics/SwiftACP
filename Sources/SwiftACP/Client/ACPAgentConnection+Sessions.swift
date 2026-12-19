@@ -13,8 +13,7 @@ extension ACPAgentConnection {
     public func loadSession(_ request: LoadSessionRequest) async throws -> LoadSessionResponse {
         let previous = sessionRoots.updateValue(request.cwd, forKey: request.sessionId)
         do {
-            var response: LoadSessionResponse = try await sendKeepingConfigOptions("session/load", request)
-            response = try await leavingAutoMode(response, sessionId: request.sessionId)
+            let response: LoadSessionResponse = try await sendKeepingConfigOptions("session/load", request)
             sessionOpened?()
             return response
         } catch {
@@ -26,8 +25,7 @@ extension ACPAgentConnection {
     public func resumeSession(_ request: ResumeSessionRequest) async throws -> ResumeSessionResponse {
         let previous = sessionRoots.updateValue(request.cwd, forKey: request.sessionId)
         do {
-            var response: ResumeSessionResponse = try await sendKeepingConfigOptions("session/resume", request)
-            response = try await leavingAutoMode(response, sessionId: request.sessionId)
+            let response: ResumeSessionResponse = try await sendKeepingConfigOptions("session/resume", request)
             sessionOpened?()
             return response
         } catch {
