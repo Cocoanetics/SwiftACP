@@ -72,7 +72,7 @@ import Testing
             .deletingLastPathComponent().appendingPathComponent("Fixtures/write-agent.py")
         let command = "/usr/bin/env MOCK_TOOL_PERMISSION=1 '\(python)' '\(fixture.path)'"
         let flags = ["--approve-reads", "--non-interactive-permissions", "fail", "--agent", command]
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let text = Console.Capture()
             let textCode = await onThreadOfItsOwn {
                 Console.$capture.withValue(text) { runCommandLine(flags + ["exec", "go"]) }

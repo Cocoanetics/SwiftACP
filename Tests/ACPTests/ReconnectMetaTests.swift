@@ -145,7 +145,7 @@ extension DaemonToolsTests {
         let log = directory.appendingPathComponent("requests.ndjson")
         let agent = "/usr/bin/env MODEL_AGENT_LOG='\(log.path)' MODEL_AGENT_LOAD=1 '\(python)' '\(fixture.path)'"
         let scope = ["--agent", agent, "--cwd", directory.path]
-        try await withIsolatedStore {
+        await withIsolatedStore {
             #expect(await Self.acpx(scope + ["--max-turns", "5", "--allowed-tools", "Bash", "sessions", "new"]) == 0)
             let before = Self.lines(log).count
             let backend = ACPXDaemonBackend(inheritAgentStderr: false)

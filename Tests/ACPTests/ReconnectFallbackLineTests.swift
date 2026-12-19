@@ -74,7 +74,7 @@ import Testing
         let agent = try #require(mockCommand())
         let directory = try DaemonToolsTests.scratchDirectory()
         defer { try? FileManager.default.removeItem(at: directory) }
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let backend = ACPXDaemonBackend(inheritAgentStderr: false)
             #expect(await Self.acpx(["sessions", "new"], agent: agent, cwd: directory, backend: backend).0 == 0)
             let (plainCode, plain) = await Self.acpx(

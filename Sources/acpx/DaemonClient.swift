@@ -87,7 +87,7 @@ final class PromptLogRenderer: MCPServerProxyLogNotificationHandling, @unchecked
         // The prompt's answer: acpx's formatters mark the turn done there, and render
         // what the agent sends after it as it comes — quiet output none of its text.
         if let answered = try? message.data.decoded(TurnAnsweredEvent.self) {
-            renderer.finish(stopReason: StopReason(rawValue: answered.answeredStopReason) ?? .endTurn)
+            renderer.finish(stopReason: StopReason(rawValue: answered.answeredStopReason))
             return
         }
         // The turn's end: how it went, its permissions read once it was over. Marked done
@@ -95,7 +95,7 @@ final class PromptLogRenderer: MCPServerProxyLogNotificationHandling, @unchecked
         if let ended = try? message.data.decoded(TurnEndedEvent.self) {
             await stopReason.set(ended)
             renderer.finish(
-                stopReason: StopReason(rawValue: ended.stopReason) ?? .endTurn, answered: ended.unanswered != true)
+                stopReason: StopReason(rawValue: ended.stopReason), answered: ended.unanswered != true)
             return
         }
         // A request the agent made of the daemon's client, or its refusal — acpx

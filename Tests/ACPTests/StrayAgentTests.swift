@@ -34,11 +34,12 @@ import Testing
         var pid: pid_t = 0
         let result = posix_spawn(&pid, "/bin/sleep", &actions, &attributes, argv, nil)
         guard result == 0 else { throw POSIXError(POSIXErrorCode(rawValue: result) ?? .EINVAL) }
+        let spawned = pid
         Thread.detachNewThread {
             var status: Int32 = 0
-            waitpid(pid, &status, 0)
+            waitpid(spawned, &status, 0)
         }
-        return pid
+        return spawned
     }
 
     /// A sleeper a test is done with, gone.

@@ -51,7 +51,7 @@ extension IdleExitTests {
     /// Once it stops, it takes no call: each is refused as acpx's owner refuses one once it shuts
     /// down, and none is counted.
     @Test func aDaemonThatStoppedTakesNoMoreCalls() async throws {
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let daemon = ACPXDaemon(backend: ACPXDaemonBackend(inheritAgentStderr: false))
             #expect(await daemon.stopTakingCalls(ifNoneSince: 0) { true })
             let refusal = await #expect(throws: DescribedToolFailure.self) { _ = try await daemon.listSessions() }

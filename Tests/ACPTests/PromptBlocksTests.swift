@@ -295,7 +295,7 @@ import Testing
     /// A block acpx does not take is refused in its words before the turn is queued, and
     /// so is a turn that sends both kinds of block.
     @Test func contentAcpxDoesNotTakeIsRefusedInItsWords() async throws {
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let daemon = ACPXDaemonBackend(inheritAgentStderr: false)
             let video: JSONValue = .object(["type": .string("video")])
             let refused = await #expect(throws: PromptContent.ValidationError.self) {

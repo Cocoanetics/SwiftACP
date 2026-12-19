@@ -43,7 +43,7 @@ import Testing
     /// A scope's marker is named as acpx names it: the SHA-256 of `JSON.stringify` of its agent
     /// command, absolute directory and trimmed name (`null` without one) — digests from node.
     @Test func aScopesMarkerIsNamedAsAcpxNamesIt() async throws {
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let plain = SessionOwnership.scopeMarker(agentCommand: "codex", cwd: "/tmp/work/", name: "  ")
             #expect(plain.lastPathComponent
                 == "ensure%3A669ce7798d4c5f79ec203630450c24319b6f80684a1c6d62122247ea15005b94.stream.lock")
@@ -270,7 +270,7 @@ import Testing
         }
         let current = try #require(AgentRegistry.builtIn["claude"])
         let earlier = "npx -y @agentclientprotocol/claude-agent-acp@^0.76.0"
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let backend = ACPXDaemonBackend(inheritAgentStderr: false)
             let daemon = MCPServerConfig.stdioHandles(server: ACPXDaemon(backend: backend))
             let marker = SessionOwnership.scopeMarker(agentCommand: current, cwd: directory.path, name: "shared")

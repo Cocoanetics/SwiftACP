@@ -108,7 +108,7 @@ extension DaemonToolsTests {
     /// A caller's ceiling is held to the environment variable's rule, before the turn
     /// is queued.
     @Test func aNegativeCeilingIsRefused() async throws {
-        try await withIsolatedStore {
+        await withIsolatedStore {
             let daemon = ACPXDaemonBackend(inheritAgentStderr: false)
             await #expect(throws: TerminalOutputCeilingError()) {
                 try await daemon.runPrompt(sessionId: "any", text: "go", terminalOutputCeiling: -1)
