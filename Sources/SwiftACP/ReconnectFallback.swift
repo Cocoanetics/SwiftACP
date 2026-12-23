@@ -1,6 +1,5 @@
 import Foundation
 import JSONFoundation
-import SwiftACP
 
 /// When a failed reconnect may be replaced by a brand-new session — acpx's
 /// `shouldFallbackToNewSession` (`runtime/engine/reconnect.ts`) and the
@@ -105,12 +104,5 @@ public enum ReconnectFallback {
             return fields.values.contains { hasSessionNotFoundHint($0, depth: depth + 1) }
         default: return false
         }
-    }
-}
-
-extension SessionRecord {
-    /// acpx's `sessionHasAgentMessages`: whether the conversation holds any agent reply.
-    public var hasAgentMessages: Bool {
-        messages.contains { if case .agent = $0 { return true } else { return false } }
     }
 }
