@@ -75,7 +75,12 @@ final class ClackSpinner: @unchecked Sendable {
         let timer = DispatchSource.makeTimerSource(queue: DispatchQueue(label: "clack.spinner"))
         let interval = DispatchTimeInterval.milliseconds(Self.interval)
         timer.schedule(deadline: .now() + interval, repeating: interval)
-        timer.setEventHandler { [weak self] in self?.tick() }
+        // The timer's queue sees no task-local values. The colors given to whoever starts the spinner
+        // are handed on, for clack colors a frame exactly when it colors the lines around it.
+        let colors = ClackText.colorsGiven
+        timer.setEventHandler { [weak self] in
+            ClackText.$colorsGiven.withValue(colors) { self?.tick() }
+        }
         lock.withLock { self.timer = timer }
         timer.resume()
     }
