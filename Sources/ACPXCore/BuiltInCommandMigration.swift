@@ -38,6 +38,7 @@ public enum BuiltInCommandMigration {
             "npx -y @agentclientprotocol/claude-agent-acp@^0.76.0",
             "npx -y @agentclientprotocol/claude-agent-acp@^0.81.2",
             "npx -y @agentclientprotocol/claude-agent-acp@^0.90.0",
+            "npx -y @agentclientprotocol/claude-agent-acp@^0.118.1",
             "npm exec @agentclientprotocol/claude-agent-acp@^0.25.0",
             "npm exec @agentclientprotocol/claude-agent-acp@^0.31.0",
             "npm exec @agentclientprotocol/claude-agent-acp@^0.36.1",
@@ -45,7 +46,8 @@ public enum BuiltInCommandMigration {
             "npm exec @agentclientprotocol/claude-agent-acp@^0.60.0",
             "npm exec @agentclientprotocol/claude-agent-acp@^0.76.0",
             "npm exec @agentclientprotocol/claude-agent-acp@^0.81.2",
-            "npm exec @agentclientprotocol/claude-agent-acp@^0.90.0"
+            "npm exec @agentclientprotocol/claude-agent-acp@^0.90.0",
+            "npm exec @agentclientprotocol/claude-agent-acp@^0.118.1"
         ]),
         ("gemini", ["gemini", "gemini --experimental-acp"]),
         ("kiro", ["kiro-cli acp"]),

@@ -77,6 +77,8 @@ struct BuiltInCommandMigrationTests {
             Saved(command: Self.previousClaude, argv: Self.currentClaudeArgv, name: "claude"),
             // The pins before issue #365's bump.
             Saved(command: "npx -y @agentclientprotocol/claude-agent-acp@^0.90.0", argv: nil, name: "claude"),
+            // The pin before Opus 5.6.
+            Saved(command: "npx -y @agentclientprotocol/claude-agent-acp@^0.118.1", argv: nil, name: "claude"),
             Saved(
                 command: "npx -y @agentclientprotocol/codex-acp@^2.2.2",
                 argv: ["npx", "-y", "@agentclientprotocol/codex-acp@^2.2.2"], name: "codex"),

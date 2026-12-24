@@ -17,8 +17,10 @@ public enum AgentRegistry {
     /// sessions saved under it drop out of the agent's scope (openclaw/acpx#838).
     ///
     /// `codex` and `claude` are pinned ahead of acpx deliberately (acpx pins `^2.14.1` /
-    /// `^0.100.0`): `^2.16.1` and `^0.118.1` are the adapters' current releases (issue #365,
-    /// after `^2.2.2` / `^0.90.0` for GPT 6.1 in issue #317). For a plain ACP client — one
+    /// `^0.100.0`): `^2.16.1` came with issue #365 (after `^2.2.2` for GPT 6.1 in issue
+    /// #317), and `^0.119.2` is the first claude-agent-acp line whose Claude Code (2.1.355)
+    /// knows Opus 5.6 and Sonnet 5.6: `opus` and `sonnet` mean those now, and both start at
+    /// medium effort unless the client sets another. For a plain ACP client — one
     /// without the `_meta.jetbrains.air` AIR capability, whose exact diff/git patches,
     /// `rawInput`-only tool input and subagent reporting stay opt-in — their changelogs since
     /// then come to:
@@ -32,7 +34,8 @@ public enum AgentRegistry {
     ///   (0.109.0) — and drops the plan-approval "clear context" permission options
     ///   (0.117.1). EnterPlanMode tool calls report `kind: switch_mode` (0.99.0); a Write
     ///   approval's diff carries the old text (0.118.1); a load replays the history from
-    ///   before each compaction too (0.106.0).
+    ///   before each compaction too (0.106.0). Narration between tool calls is part of the
+    ///   reply (0.119.0, live again in 0.119.2), and a loaded session keeps its model (0.119.2).
     /// - codex-acp 2.16.0 rejects a prompt the provider failed with `-32603` and
     ///   `data.codexErrorInfo` instead of ending it `end_turn`, and makes `fast-mode` a
     ///   `speed` select of `off`/`fast`/`ultrafast`: a saved `on` is no longer offered, and
@@ -51,7 +54,7 @@ public enum AgentRegistry {
     /// ``launch(for:cwd:environment:inheritStderr:overrides:)`` `CODEX_PATH` fallback
     /// covers a flagged bundle independently whenever a system `codex` is installed.
     public enum PackageRange {
-        public static let claude = "^0.118.1"
+        public static let claude = "^0.119.2"
         public static let codex = "^2.16.1"
         public static let mux = "^0.28.0"
         public static let pi = "^0.0.33"

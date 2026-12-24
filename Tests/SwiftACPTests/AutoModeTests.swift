@@ -258,7 +258,7 @@ struct AutoModeTests {
                 &spec, limits: nil, clientInfo: .acpx, capabilities: .headlessController, callerEnvironment: [:],
                 probe: { _, _, _ in nil }).leavesAutoMode
         }
-        #expect(await plan("npx", ["-y", "@agentclientprotocol/claude-agent-acp@^0.118.1"]))
+        #expect(await plan("npx", ["-y", "@agentclientprotocol/claude-agent-acp@^0.119.2"]))
         #expect(await plan("/usr/local/bin/claude-agent-acp", []))
         #expect(!(await plan("npx", ["-y", "@agentclientprotocol/codex-acp@^2.16.1"])))
     }
